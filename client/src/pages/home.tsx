@@ -99,15 +99,22 @@ export default function Home() {
       formData.append('text', text.trim());
       
       if (selectedFile) {
-        formData.append('image', selectedFile);
+        formData.append('image', selectedFile, selectedFile.name);
+        console.log('Uploading file:', selectedFile.name, 'Size:', selectedFile.size, 'Type:', selectedFile.type);
       }
 
+      console.log('Sending data to webhook...');
       const response = await fetch('https://kevbadi.app.n8n.cloud/webhook-test/b948ef91-1988-4147-bfb7-ed2d3dd8dc2a', {
         method: 'POST',
         body: formData,
       });
 
+      console.log('Response status:', response.status);
+      
       if (response.ok) {
+        const responseData = await response.text();
+        console.log('Response data:', responseData);
+        
         toast({
           title: "Success!",
           description: "Your data has been submitted successfully.",
@@ -117,7 +124,9 @@ export default function Home() {
         setText("");
         removeImage();
       } else {
-        throw new Error(`Server responded with status: ${response.status}`);
+        const errorText = await response.text();
+        console.log('Error response:', errorText);
+        throw new Error(`Server responded with status: ${response.status} - ${errorText}`);
       }
     } catch (error) {
       toast({
