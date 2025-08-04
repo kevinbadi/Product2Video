@@ -1,0 +1,339 @@
+import { useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { Upload, X, FileImage, Zap, Lock, Smartphone, Settings } from "lucide-react";
+
+export default function Home() {
+  const [text, setText] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  const handleFileSelect = (file: File) => {
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select a valid image file.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (10MB limit)
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "File size must be less than 10MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSelectedFile(file);
+    
+    // Create preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setPreviewUrl(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const removeImage = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!text.trim()) {
+      toast({
+        title: "Text required",
+        description: "Please enter some text.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('text', text.trim());
+      
+      if (selectedFile) {
+        formData.append('image', selectedFile);
+      }
+
+      const response = await fetch('https://kevbadi.app.n8n.cloud/webhook-test/b948ef91-1988-4147-bfb7-ed2d3dd8dc2a', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Success!",
+          description: "Your data has been submitted successfully.",
+        });
+        
+        // Reset form
+        setText("");
+        removeImage();
+      } else {
+        throw new Error(`Server responded with status: ${response.status}`);
+      }
+    } catch (error) {
+      toast({
+        title: "Submission failed",
+        description: error instanceof Error ? error.message : "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="bg-slate-50 min-h-screen font-inter">
+      {/* Header Section */}
+      <header className="bg-white shadow-sm border-b border-slate-200">
+        <div className="max-w-4xl mx-auto px-4 py-6">
+          <div className="text-center">
+            <h1 className="text-3xl font-bold text-slate-800 mb-2 flex items-center justify-center">
+              <Upload className="text-primary mr-3 h-8 w-8" />
+              Data Submission Portal
+            </h1>
+            <p className="text-slate-600 text-lg">Submit your text and image data quickly and securely</p>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        <Card className="shadow-lg border border-slate-200 overflow-hidden">
+          {/* Form Header */}
+          <div className="bg-gradient-to-r from-primary/5 to-blue-50 px-6 py-4 border-b border-slate-200">
+            <h2 className="text-xl font-semibold text-slate-800 flex items-center">
+              <FileImage className="text-primary mr-2 h-5 w-5" />
+              Submit Your Data
+            </h2>
+            <p className="text-slate-600 mt-1">Fill out the form below to send your information</p>
+          </div>
+
+          {/* Form Content */}
+          <CardContent className="p-6">
+            <form onSubmit={handleSubmit} className="space-y-6" data-testid="submission-form">
+              {/* Text Input Section */}
+              <div className="space-y-2">
+                <Label htmlFor="textInput" className="text-sm font-medium text-slate-700 flex items-center">
+                  <span className="text-slate-500 mr-2">✎</span>
+                  Text Message
+                </Label>
+                <Textarea
+                  id="textInput"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  rows={4}
+                  className="resize-none"
+                  placeholder="Enter your message here..."
+                  required
+                  data-testid="input-text"
+                />
+                <p className="text-sm text-slate-500 flex items-center">
+                  <span className="mr-1">ℹ</span>
+                  Share your thoughts, feedback, or any information you'd like to submit
+                </p>
+              </div>
+
+              {/* Image Upload Section */}
+              <div className="space-y-4">
+                <Label className="text-sm font-medium text-slate-700 flex items-center">
+                  <FileImage className="text-slate-500 mr-2 h-4 w-4" />
+                  Upload Image
+                </Label>
+                
+                {/* File Input Area */}
+                <div className="relative">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileInputChange}
+                    className="hidden"
+                    data-testid="input-file"
+                  />
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+                      isDragOver
+                        ? 'border-primary bg-primary/5'
+                        : 'border-slate-300 hover:border-primary/40 hover:bg-primary/5'
+                    }`}
+                    data-testid="drop-zone"
+                  >
+                    {!previewUrl ? (
+                      <div className="space-y-3">
+                        <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                          <Upload className="text-primary h-6 w-6" />
+                        </div>
+                        <div>
+                          <p className="text-lg font-medium text-slate-700">Click to upload image</p>
+                          <p className="text-sm text-slate-500">or drag and drop your file here</p>
+                        </div>
+                        <p className="text-xs text-slate-400">PNG, JPG, GIF up to 10MB</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <img 
+                          src={previewUrl} 
+                          alt="Preview" 
+                          className="max-w-full max-h-48 mx-auto rounded-lg shadow-md"
+                          data-testid="image-preview"
+                        />
+                        <div className="flex items-center justify-center space-x-4">
+                          <p className="text-sm font-medium text-slate-700" data-testid="text-filename">
+                            {selectedFile?.name}
+                          </p>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeImage();
+                            }}
+                            className="text-red-500 hover:text-red-700 h-auto p-1"
+                            data-testid="button-remove-image"
+                          >
+                            <X className="h-4 w-4 mr-1" />
+                            Remove
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Form Actions */}
+              <div className="pt-4 border-t border-slate-200">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-3 sm:space-y-0">
+                  {/* Validation Info */}
+                  <div className="text-sm text-slate-500 flex items-center">
+                    <Lock className="mr-1 h-4 w-4" />
+                    Your data will be securely transmitted
+                  </div>
+                  
+                  {/* Submit Button */}
+                  <Button 
+                    type="submit" 
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto px-8 py-3"
+                    data-testid="button-submit"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="animate-spin mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Submit Data
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Features Section */}
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="text-center">
+            <CardContent className="p-6">
+              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Zap className="text-blue-500 h-6 w-6" />
+              </div>
+              <h3 className="font-semibold text-slate-800 mb-2">Fast Submission</h3>
+              <p className="text-sm text-slate-600">Quick and efficient data transmission to your webhook endpoint</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="text-center">
+            <CardContent className="p-6">
+              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Lock className="text-green-500 h-6 w-6" />
+              </div>
+              <h3 className="font-semibold text-slate-800 mb-2">Secure Transfer</h3>
+              <p className="text-sm text-slate-600">Your data is transmitted securely with proper validation</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="text-center">
+            <CardContent className="p-6">
+              <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Smartphone className="text-purple-500 h-6 w-6" />
+              </div>
+              <h3 className="font-semibold text-slate-800 mb-2">Mobile Friendly</h3>
+              <p className="text-sm text-slate-600">Responsive design that works perfectly on all devices</p>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-white border-t border-slate-200 mt-16">
+        <div className="max-w-4xl mx-auto px-4 py-6">
+          <div className="text-center text-sm text-slate-500">
+            <p className="flex items-center justify-center">
+              <Settings className="mr-1 h-4 w-4" />
+              Powered by n8n Webhook Integration
+            </p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
