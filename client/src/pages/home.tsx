@@ -98,23 +98,25 @@ export default function Home() {
       const formData = new FormData();
       formData.append('text', text.trim());
       
-      // Add image metadata as JSON
+      // Add image metadata as separate fields
       if (selectedFile) {
         // Generate a unique file ID
         const fileId = `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
         
-        const imageMetadata = {
+        formData.append('image', selectedFile, selectedFile.name);
+        formData.append('imageFileId', fileId);
+        formData.append('imageFilename', selectedFile.name);
+        formData.append('imageSize', selectedFile.size.toString());
+        formData.append('imageType', selectedFile.type);
+        formData.append('imageUploadedAt', new Date().toISOString());
+        
+        console.log('Uploading file with metadata:', {
           fileId: fileId,
           filename: selectedFile.name,
           size: selectedFile.size,
           type: selectedFile.type,
           uploadedAt: new Date().toISOString()
-        };
-        
-        formData.append('image', selectedFile, selectedFile.name);
-        formData.append('imageMetadata', JSON.stringify(imageMetadata));
-        
-        console.log('Uploading file with metadata:', imageMetadata);
+        });
       }
 
       console.log('Sending data to webhook...');
