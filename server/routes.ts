@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ObjectStorageService } from "./objectStorage";
+import { insertVideoGenerationSchema } from "@shared/schema";
+import { randomUUID } from "crypto";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // put application routes here
@@ -77,6 +79,119 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.sendStatus(404);
       }
       return res.sendStatus(500);
+    }
+  });
+
+  // Submit form data to n8n and create video generation record
+  app.post("/api/submit", async (req, res) => {
+    try {
+      const { text, imageUrl, imageFileId, imageFilename, imageSize, imageType } = req.body;
+      
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      // Generate a unique task ID
+      const taskId = randomUUID();
+
+      // Create video generation record in database
+      const videoGeneration = await storage.createVideoGeneration({
+        taskId,
+        originalText: text,
+        originalImageUrl: imageUrl,
+        originalImageFileId: imageFileId,
+        originalImageFilename: imageFilename,
+        originalImageSize: imageSize,
+        originalImageType: imageType,
+        resultUrls: [], // Will be updated by n8n
+        status: "processing"
+      });
+
+      // Prepare data for n8n webhook
+      const webhookData = {
+        taskId,
+        text,
+        imageUrl: imageUrl || null,
+        imageFileId: imageFileId || null,
+        imageFilename: imageFilename || null,
+        imageSize: imageSize || null,
+        imageType: imageType || null
+      };
+
+      // Send to n8n webhook
+      const webhookUrl = process.env.N8N_WEBHOOK_URL || "http://localhost:5678/webhook/generate-video";
+      const webhookResponse = await fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(webhookData),
+      });
+
+      if (!webhookResponse.ok) {
+        console.error("Webhook failed:", await webhookResponse.text());
+        // Update status to failed
+        await storage.updateVideoGeneration(videoGeneration.id, { status: "failed" });
+        return res.status(500).json({ error: "Failed to submit to processing service" });
+      }
+
+      res.json({ 
+        success: true, 
+        taskId,
+        videoGeneration 
+      });
+    } catch (error) {
+      console.error("Error submitting form:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Get all video generations
+  app.get("/api/video-generations", async (req, res) => {
+    try {
+      const videoGenerations = await storage.getAllVideoGenerations();
+      res.json(videoGenerations);
+    } catch (error) {
+      console.error("Error getting video generations:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Get video generation by ID
+  app.get("/api/video-generations/:id", async (req, res) => {
+    try {
+      const videoGeneration = await storage.getVideoGeneration(req.params.id);
+      if (!videoGeneration) {
+        return res.status(404).json({ error: "Video generation not found" });
+      }
+      res.json(videoGeneration);
+    } catch (error) {
+      console.error("Error getting video generation:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Endpoint for n8n to update video generation results
+  app.put("/api/video-generations/:taskId/results", async (req, res) => {
+    try {
+      const { taskId } = req.params;
+      const { originUrls, resultUrls, status } = req.body;
+
+      const videoGeneration = await storage.getVideoGenerationByTaskId(taskId);
+      if (!videoGeneration) {
+        return res.status(404).json({ error: "Video generation not found" });
+      }
+
+      const updated = await storage.updateVideoGeneration(videoGeneration.id, {
+        originUrls,
+        resultUrls,
+        status: status || "completed"
+      });
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating video generation:", error);
+      res.status(500).json({ error: "Internal server error" });
     }
   });
 

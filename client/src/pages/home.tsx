@@ -4,9 +4,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, X, FileImage, Zap, Lock, Smartphone, Settings } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
+import { Upload, X, FileImage, Zap, Lock, Smartphone, Settings, Video, Clock, CheckCircle, AlertCircle } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import type { VideoGeneration } from "@shared/schema";
 
 export default function Home() {
   const [text, setText] = useState("");
@@ -16,6 +17,13 @@ export default function Home() {
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Query to fetch all video generations
+  const { data: videoGenerations = [], isLoading: isLoadingVideos } = useQuery<VideoGeneration[]>({
+    queryKey: ['/api/video-generations'],
+    refetchInterval: 5000, // Refetch every 5 seconds to get updates
+  });
 
   const handleFileSelect = (file: File) => {
     // Validate file type
@@ -143,46 +151,38 @@ export default function Home() {
         console.log('Image uploaded successfully:', imageMetadata);
       }
 
-      // Send data to webhook with image URL
-      const webhookData = {
+      // Submit to our backend API which handles database storage and n8n webhook
+      const submissionData = {
         text: text.trim(),
-        ...(imageURL && {
-          imageURL: imageURL,
-          imageFileId: imageMetadata?.fileId,
-          imageFilename: imageMetadata?.filename,
-          imageSize: imageMetadata?.size?.toString(),
-          imageType: imageMetadata?.type,
-          imageUploadedAt: imageMetadata?.uploadedAt,
-        })
+        imageUrl: imageURL,
+        imageFileId: imageMetadata?.fileId,
+        imageFilename: imageMetadata?.filename,
+        imageSize: imageMetadata?.size,
+        imageType: imageMetadata?.type,
       };
 
-      console.log('Sending data to webhook:', webhookData);
-      const response = await fetch('https://kevbadi.app.n8n.cloud/webhook-test/b948ef91-1988-4147-bfb7-ed2d3dd8dc2a', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(webhookData),
-      });
-
-      console.log('Response status:', response.status);
+      console.log('Submitting data to backend:', submissionData);
+      const response = await apiRequest('POST', '/api/submit', submissionData);
       
       if (response.ok) {
-        const responseData = await response.text();
-        console.log('Response data:', responseData);
+        const responseData = await response.json();
+        console.log('Submission successful:', responseData);
         
         toast({
           title: "Success!",
-          description: "Your data has been submitted successfully.",
+          description: "Your data has been submitted and is being processed.",
         });
         
         // Reset form
         setText("");
         removeImage();
+        
+        // Refetch video generations to show the new submission
+        queryClient.invalidateQueries({ queryKey: ['/api/video-generations'] });
       } else {
-        const errorText = await response.text();
-        console.log('Error response:', errorText);
-        throw new Error(`Server responded with status: ${response.status} - ${errorText}`);
+        const errorData = await response.json();
+        console.log('Error response:', errorData);
+        throw new Error(errorData.error || `Server responded with status: ${response.status}`);
       }
     } catch (error) {
       toast({
@@ -405,19 +405,114 @@ export default function Home() {
 
               {/* Results Content */}
               <CardContent className="p-6">
-                <div className="text-center py-12">
-                  <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Settings className="text-slate-400 h-8 w-8" />
+                {isLoadingVideos ? (
+                  <div className="text-center py-12">
+                    <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <div className="animate-spin h-8 w-8 border-2 border-slate-400 border-t-transparent rounded-full" />
+                    </div>
+                    <h3 className="text-lg font-medium text-slate-700 mb-2">Loading Results</h3>
+                    <p className="text-slate-500">Fetching video generations...</p>
                   </div>
-                  <h3 className="text-lg font-medium text-slate-700 mb-2">Waiting for Submission</h3>
-                  <p className="text-slate-500 mb-6">Submit your text and image to see the generated video results</p>
-                  
-                  {/* Placeholder for video player */}
-                  <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-lg p-8 text-slate-400">
-                    <div className="text-4xl mb-4">📹</div>
-                    <p className="text-sm">Video content will be displayed here</p>
+                ) : videoGenerations.length === 0 ? (
+                  <div className="text-center py-12">
+                    <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <Video className="text-slate-400 h-8 w-8" />
+                    </div>
+                    <h3 className="text-lg font-medium text-slate-700 mb-2">No Videos Yet</h3>
+                    <p className="text-slate-500 mb-6">Submit your text and image to see the generated video results</p>
+                    
+                    {/* Placeholder for video player */}
+                    <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-lg p-8 text-slate-400">
+                      <div className="text-4xl mb-4">📹</div>
+                      <p className="text-sm">Video content will be displayed here</p>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="space-y-4 max-h-96 overflow-y-auto">
+                    {videoGenerations.map((generation, index) => (
+                      <Card key={generation.id} className="border border-slate-200" data-testid={`video-generation-${index}`}>
+                        <CardContent className="p-4">
+                          <div className="flex items-start space-x-3">
+                            {/* Status Icon */}
+                            <div className="flex-shrink-0 mt-1">
+                              {generation.status === 'processing' && (
+                                <Clock className="h-5 w-5 text-yellow-500" data-testid="status-processing" />
+                              )}
+                              {generation.status === 'completed' && (
+                                <CheckCircle className="h-5 w-5 text-green-500" data-testid="status-completed" />
+                              )}
+                              {generation.status === 'failed' && (
+                                <AlertCircle className="h-5 w-5 text-red-500" data-testid="status-failed" />
+                              )}
+                            </div>
+                            
+                            {/* Content */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between mb-2">
+                                <p className="text-sm font-medium text-slate-700 truncate" data-testid="text-original-text">
+                                  {generation.originalText}
+                                </p>
+                                <span className={`px-2 py-1 text-xs rounded-full capitalize ${
+                                  generation.status === 'processing' ? 'bg-yellow-100 text-yellow-700' :
+                                  generation.status === 'completed' ? 'bg-green-100 text-green-700' :
+                                  'bg-red-100 text-red-700'
+                                }`} data-testid="status-badge">
+                                  {generation.status}
+                                </span>
+                              </div>
+                              
+                              <p className="text-xs text-slate-500 mb-3" data-testid="text-task-id">
+                                Task ID: {generation.taskId}
+                              </p>
+                              
+                              {/* Original Image */}
+                              {generation.originalImageUrl && (
+                                <div className="mb-3">
+                                  <p className="text-xs text-slate-500 mb-1">Original Image:</p>
+                                  <img 
+                                    src={generation.originalImageUrl} 
+                                    alt="Original" 
+                                    className="w-20 h-20 object-cover rounded border"
+                                    data-testid="img-original-image"
+                                  />
+                                </div>
+                              )}
+                              
+                              {/* Result Videos */}
+                              {generation.resultUrls && generation.resultUrls.length > 0 && (
+                                <div>
+                                  <p className="text-xs text-slate-500 mb-2">Generated Videos:</p>
+                                  <div className="space-y-2">
+                                    {generation.resultUrls.map((url, videoIndex) => (
+                                      <div key={videoIndex} className="bg-slate-50 p-2 rounded">
+                                        <video 
+                                          controls 
+                                          className="w-full max-w-xs rounded"
+                                          data-testid={`video-result-${videoIndex}`}
+                                        >
+                                          <source src={url} type="video/mp4" />
+                                          Your browser does not support the video tag.
+                                        </video>
+                                        <p className="text-xs text-slate-500 mt-1 break-all" data-testid={`text-video-url-${videoIndex}`}>
+                                          {url}
+                                        </p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {/* Timestamp */}
+                              <p className="text-xs text-slate-400 mt-3" data-testid="text-created-at">
+                                {new Date(generation.createdAt).toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>

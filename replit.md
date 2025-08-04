@@ -1,6 +1,6 @@
 # Overview
 
-This is a full-stack web application built with a modern React frontend and Express.js backend. The application features file upload capabilities with cloud storage integration, a comprehensive UI component library based on shadcn/ui, and database integration using Drizzle ORM with PostgreSQL. The project is structured as a monorepo with shared TypeScript schemas and follows modern development practices with TypeScript throughout.
+This is a full-stack web application built with a modern React frontend and Express.js backend. The application serves as a data submission portal that sends text and image data to an n8n webhook for video generation processing. It features PostgreSQL database integration for tracking video generation tasks, object storage for image uploads, and a real-time dashboard for monitoring video generation results. The project is structured as a monorepo with shared TypeScript schemas and follows modern development practices with TypeScript throughout.
 
 # User Preferences
 
@@ -28,7 +28,7 @@ Preferred communication style: Simple, everyday language.
 - **Primary Database**: PostgreSQL via Neon Database serverless connection
 - **ORM**: Drizzle ORM with migration support through drizzle-kit
 - **Cloud Storage**: Google Cloud Storage for file uploads and asset management
-- **In-Memory Storage**: Fallback memory storage implementation for development
+- **Video Generation Tracking**: PostgreSQL table stores task IDs, original submissions, and processing results from n8n workflows
 
 ## File Upload System
 - **Frontend Upload**: Uppy framework with multiple upload methods (drag-drop, file input, dashboard)
@@ -39,6 +39,13 @@ Preferred communication style: Simple, everyday language.
 - **Session Management**: Cookie-based sessions with credential inclusion
 - **User Model**: Basic user schema with username/password authentication
 - **Storage Interface**: Abstracted storage layer supporting both database and in-memory implementations
+
+## Video Generation Workflow
+- **Frontend Submission**: Form captures text input and optional image upload via object storage
+- **Database Tracking**: Each submission creates a video_generations record with unique task ID
+- **n8n Integration**: Form data (including image URLs) sent to n8n webhook for processing
+- **Real-time Updates**: Frontend polls every 5 seconds for updated results from n8n workflow
+- **Result Display**: Videos are displayed with processing status, original inputs, and generated content
 
 ## Development Environment
 - **Replit Integration**: Configured for Replit development with cartographer and error overlay plugins
