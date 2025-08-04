@@ -5,6 +5,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Upload, X, FileImage, Zap, Lock, Smartphone, Settings } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Home() {
   const [text, setText] = useState("");
@@ -80,6 +82,34 @@ export default function Home() {
     }
   };
 
+  const uploadImageMutation = useMutation({
+    mutationFn: async (file: File): Promise<string> => {
+      // Get upload URL
+      const uploadResponse = await apiRequest('/api/objects/upload', {
+        method: 'POST',
+      });
+      
+      const { uploadURL } = uploadResponse;
+      
+      // Upload file to object storage
+      await fetch(uploadURL, {
+        method: 'PUT',
+        body: file,
+        headers: {
+          'Content-Type': file.type,
+        },
+      });
+      
+      // Normalize the URL to get our public URL
+      const normalizeResponse = await apiRequest('/api/objects/normalize', {
+        method: 'POST',
+        body: { uploadURL },
+      });
+      
+      return normalizeResponse.publicURL;
+    },
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -95,34 +125,48 @@ export default function Home() {
     setIsSubmitting(true);
 
     try {
-      const formData = new FormData();
-      formData.append('text', text.trim());
-      
-      // Add image metadata as separate fields
+      let imageURL = null;
+      let imageMetadata = null;
+
+      // Upload image to object storage if provided
       if (selectedFile) {
-        // Generate a unique file ID
+        console.log('Uploading image to object storage...');
+        imageURL = await uploadImageMutation.mutateAsync(selectedFile);
+        
+        // Generate metadata
         const fileId = `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        
-        formData.append('image', selectedFile, selectedFile.name);
-        formData.append('imageFileId', fileId);
-        formData.append('imageFilename', selectedFile.name);
-        formData.append('imageSize', selectedFile.size.toString());
-        formData.append('imageType', selectedFile.type);
-        formData.append('imageUploadedAt', new Date().toISOString());
-        
-        console.log('Uploading file with metadata:', {
+        imageMetadata = {
           fileId: fileId,
           filename: selectedFile.name,
           size: selectedFile.size,
           type: selectedFile.type,
-          uploadedAt: new Date().toISOString()
-        });
+          uploadedAt: new Date().toISOString(),
+          url: imageURL
+        };
+        
+        console.log('Image uploaded successfully:', imageMetadata);
       }
 
-      console.log('Sending data to webhook...');
+      // Send data to webhook with image URL
+      const webhookData = {
+        text: text.trim(),
+        ...(imageURL && {
+          imageURL: imageURL,
+          imageFileId: imageMetadata?.fileId,
+          imageFilename: imageMetadata?.filename,
+          imageSize: imageMetadata?.size?.toString(),
+          imageType: imageMetadata?.type,
+          imageUploadedAt: imageMetadata?.uploadedAt,
+        })
+      };
+
+      console.log('Sending data to webhook:', webhookData);
       const response = await fetch('https://kevbadi.app.n8n.cloud/webhook-test/b948ef91-1988-4147-bfb7-ed2d3dd8dc2a', {
         method: 'POST',
-        body: formData,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(webhookData),
       });
 
       console.log('Response status:', response.status);
