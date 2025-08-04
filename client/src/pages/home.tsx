@@ -199,32 +199,35 @@ export default function Home() {
     <div className="bg-slate-50 min-h-screen font-inter">
       {/* Header Section */}
       <header className="bg-white shadow-sm border-b border-slate-200">
-        <div className="max-w-4xl mx-auto px-4 py-6">
+        <div className="max-w-7xl mx-auto px-4 py-6">
           <div className="text-center">
             <h1 className="text-3xl font-bold text-slate-800 mb-2 flex items-center justify-center">
               <Upload className="text-primary mr-3 h-8 w-8" />
               Data Submission Portal
             </h1>
-            <p className="text-slate-600 text-lg">Submit your text and image data quickly and securely</p>
+            <p className="text-slate-600 text-lg">Submit your text and image data to generate video content</p>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <Card className="shadow-lg border border-slate-200 overflow-hidden">
-          {/* Form Header */}
-          <div className="bg-gradient-to-r from-primary/5 to-blue-50 px-6 py-4 border-b border-slate-200">
-            <h2 className="text-xl font-semibold text-slate-800 flex items-center">
-              <FileImage className="text-primary mr-2 h-5 w-5" />
-              Submit Your Data
-            </h2>
-            <p className="text-slate-600 mt-1">Fill out the form below to send your information</p>
-          </div>
+      <main className="max-w-7xl mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Left Side - Submission Form */}
+          <div className="space-y-6">
+            <Card className="shadow-lg border border-slate-200 overflow-hidden">
+              {/* Form Header */}
+              <div className="bg-gradient-to-r from-primary/5 to-blue-50 px-6 py-4 border-b border-slate-200">
+                <h2 className="text-xl font-semibold text-slate-800 flex items-center">
+                  <FileImage className="text-primary mr-2 h-5 w-5" />
+                  Submit Your Data
+                </h2>
+                <p className="text-slate-600 mt-1">Fill out the form below to send your information</p>
+              </div>
 
-          {/* Form Content */}
-          <CardContent className="p-6">
-            <form onSubmit={handleSubmit} className="space-y-6" data-testid="submission-form">
+              {/* Form Content */}
+              <CardContent className="p-6">
+                <form onSubmit={handleSubmit} className="space-y-6" data-testid="submission-form">
               {/* Text Input Section */}
               <div className="space-y-2">
                 <Label htmlFor="textInput" className="text-sm font-medium text-slate-700 flex items-center">
@@ -350,47 +353,80 @@ export default function Home() {
                   </Button>
                 </div>
               </div>
-            </form>
-          </CardContent>
-        </Card>
+                </form>
+              </CardContent>
+            </Card>
 
-        {/* Features Section */}
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="text-center">
-            <CardContent className="p-6">
-              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Zap className="text-blue-500 h-6 w-6" />
+            {/* Features Section */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="text-center">
+                <CardContent className="p-4">
+                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Zap className="text-blue-500 h-5 w-5" />
+                  </div>
+                  <h3 className="font-semibold text-slate-800 mb-1">Fast Upload</h3>
+                  <p className="text-xs text-slate-600">Quick image processing</p>
+                </CardContent>
+              </Card>
+              
+              <Card className="text-center">
+                <CardContent className="p-4">
+                  <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Lock className="text-green-500 h-5 w-5" />
+                  </div>
+                  <h3 className="font-semibold text-slate-800 mb-1">Secure</h3>
+                  <p className="text-xs text-slate-600">Protected transmission</p>
+                </CardContent>
+              </Card>
+              
+              <Card className="text-center">
+                <CardContent className="p-4">
+                  <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Smartphone className="text-purple-500 h-5 w-5" />
+                  </div>
+                  <h3 className="font-semibold text-slate-800 mb-1">Mobile Ready</h3>
+                  <p className="text-xs text-slate-600">Works on all devices</p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* Right Side - Video Results */}
+          <div className="space-y-6">
+            <Card className="shadow-lg border border-slate-200 overflow-hidden h-full">
+              {/* Results Header */}
+              <div className="bg-gradient-to-r from-green-50 to-emerald-50 px-6 py-4 border-b border-slate-200">
+                <h2 className="text-xl font-semibold text-slate-800 flex items-center">
+                  <div className="w-2 h-2 bg-green-500 rounded-full mr-3 animate-pulse"></div>
+                  Video Results
+                </h2>
+                <p className="text-slate-600 mt-1">Generated videos will appear here</p>
               </div>
-              <h3 className="font-semibold text-slate-800 mb-2">Fast Submission</h3>
-              <p className="text-sm text-slate-600">Quick and efficient data transmission to your webhook endpoint</p>
-            </CardContent>
-          </Card>
-          
-          <Card className="text-center">
-            <CardContent className="p-6">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Lock className="text-green-500 h-6 w-6" />
-              </div>
-              <h3 className="font-semibold text-slate-800 mb-2">Secure Transfer</h3>
-              <p className="text-sm text-slate-600">Your data is transmitted securely with proper validation</p>
-            </CardContent>
-          </Card>
-          
-          <Card className="text-center">
-            <CardContent className="p-6">
-              <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Smartphone className="text-purple-500 h-6 w-6" />
-              </div>
-              <h3 className="font-semibold text-slate-800 mb-2">Mobile Friendly</h3>
-              <p className="text-sm text-slate-600">Responsive design that works perfectly on all devices</p>
-            </CardContent>
-          </Card>
+
+              {/* Results Content */}
+              <CardContent className="p-6">
+                <div className="text-center py-12">
+                  <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Settings className="text-slate-400 h-8 w-8" />
+                  </div>
+                  <h3 className="text-lg font-medium text-slate-700 mb-2">Waiting for Submission</h3>
+                  <p className="text-slate-500 mb-6">Submit your text and image to see the generated video results</p>
+                  
+                  {/* Placeholder for video player */}
+                  <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-lg p-8 text-slate-400">
+                    <div className="text-4xl mb-4">📹</div>
+                    <p className="text-sm">Video content will be displayed here</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </main>
 
       {/* Footer */}
       <footer className="bg-white border-t border-slate-200 mt-16">
-        <div className="max-w-4xl mx-auto px-4 py-6">
+        <div className="max-w-7xl mx-auto px-4 py-6">
           <div className="text-center text-sm text-slate-500">
             <p className="flex items-center justify-center">
               <Settings className="mr-1 h-4 w-4" />
