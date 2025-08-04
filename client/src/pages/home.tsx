@@ -85,11 +85,9 @@ export default function Home() {
   const uploadImageMutation = useMutation({
     mutationFn: async (file: File): Promise<string> => {
       // Get upload URL
-      const uploadResponse = await apiRequest('/api/objects/upload', {
-        method: 'POST',
-      });
-      
-      const { uploadURL } = uploadResponse;
+      const uploadResponse = await apiRequest('POST', '/api/objects/upload');
+      const uploadData = await uploadResponse.json();
+      const { uploadURL } = uploadData;
       
       // Upload file to object storage
       await fetch(uploadURL, {
@@ -101,12 +99,10 @@ export default function Home() {
       });
       
       // Normalize the URL to get our public URL
-      const normalizeResponse = await apiRequest('/api/objects/normalize', {
-        method: 'POST',
-        body: { uploadURL },
-      });
+      const normalizeResponse = await apiRequest('POST', '/api/objects/normalize', { uploadURL });
+      const normalizeData = await normalizeResponse.json();
       
-      return normalizeResponse.publicURL;
+      return normalizeData.publicURL;
     },
   });
 
