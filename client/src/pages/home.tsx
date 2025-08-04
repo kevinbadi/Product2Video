@@ -448,64 +448,105 @@ export default function Home() {
                             
                             {/* Content */}
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between mb-2">
-                                <p className="text-sm font-medium text-slate-700 truncate" data-testid="text-original-text">
-                                  {generation.originalText}
-                                </p>
-                                <span className={`px-2 py-1 text-xs rounded-full capitalize ${
-                                  generation.status === 'processing' ? 'bg-yellow-100 text-yellow-700' :
-                                  generation.status === 'completed' ? 'bg-green-100 text-green-700' :
-                                  'bg-red-100 text-red-700'
+                              <div className="flex items-start justify-between mb-2">
+                                <div className="flex-1 mr-3">
+                                  <p className="text-sm font-medium text-slate-700 mb-1" data-testid="text-original-text">
+                                    "{generation.originalText}"
+                                  </p>
+                                  <p className="text-xs text-slate-500" data-testid="text-task-id">
+                                    Task: {generation.taskId.slice(0, 8)}...
+                                  </p>
+                                </div>
+                                <span className={`px-3 py-1 text-xs font-medium rounded-full capitalize ${
+                                  generation.status === 'processing' ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
+                                  generation.status === 'completed' ? 'bg-green-100 text-green-700 border border-green-200' :
+                                  'bg-red-100 text-red-700 border border-red-200'
                                 }`} data-testid="status-badge">
                                   {generation.status}
                                 </span>
                               </div>
                               
-                              <p className="text-xs text-slate-500 mb-3" data-testid="text-task-id">
-                                Task ID: {generation.taskId}
-                              </p>
-                              
                               {/* Original Image */}
                               {generation.originalImageUrl && (
-                                <div className="mb-3">
-                                  <p className="text-xs text-slate-500 mb-1">Original Image:</p>
+                                <div className="mb-4 p-3 bg-slate-50 rounded-lg border">
+                                  <p className="text-xs font-medium text-slate-600 mb-2">Original Image:</p>
                                   <img 
                                     src={generation.originalImageUrl} 
                                     alt="Original" 
-                                    className="w-20 h-20 object-cover rounded border"
+                                    className="w-24 h-24 object-cover rounded-lg border border-slate-200 shadow-sm"
                                     data-testid="img-original-image"
                                   />
                                 </div>
                               )}
                               
                               {/* Result Videos */}
-                              {generation.resultUrls && generation.resultUrls.length > 0 && (
-                                <div>
-                                  <p className="text-xs text-slate-500 mb-2">Generated Videos:</p>
-                                  <div className="space-y-2">
+                              {generation.resultUrls && Array.isArray(generation.resultUrls) && generation.resultUrls.length > 0 && (
+                                <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+                                  <div className="flex items-center mb-3">
+                                    <Video className="h-4 w-4 text-green-600 mr-2" />
+                                    <p className="text-sm font-medium text-green-800">Generated Videos</p>
+                                  </div>
+                                  <div className="space-y-3">
                                     {generation.resultUrls.map((url, videoIndex) => (
-                                      <div key={videoIndex} className="bg-slate-50 p-2 rounded">
+                                      <div key={videoIndex} className="bg-white p-3 rounded-lg border border-green-100 shadow-sm">
                                         <video 
                                           controls 
-                                          className="w-full max-w-xs rounded"
+                                          className="w-full max-w-sm rounded-lg shadow-sm mb-2"
+                                          poster="" 
+                                          preload="metadata"
                                           data-testid={`video-result-${videoIndex}`}
                                         >
                                           <source src={url} type="video/mp4" />
                                           Your browser does not support the video tag.
                                         </video>
-                                        <p className="text-xs text-slate-500 mt-1 break-all" data-testid={`text-video-url-${videoIndex}`}>
-                                          {url}
-                                        </p>
+                                        <div className="flex items-center justify-between">
+                                          <p className="text-xs text-slate-600" data-testid={`text-video-url-${videoIndex}`}>
+                                            Video {videoIndex + 1}
+                                          </p>
+                                          <Button 
+                                            variant="outline" 
+                                            size="sm"
+                                            onClick={() => window.open(url, '_blank')}
+                                            className="text-xs"
+                                          >
+                                            Open
+                                          </Button>
+                                        </div>
                                       </div>
                                     ))}
                                   </div>
                                 </div>
                               )}
                               
+                              {/* Handle non-array resultUrls (raw data) */}
+                              {generation.resultUrls && !Array.isArray(generation.resultUrls) && (
+                                <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                                  <div className="flex items-center mb-3">
+                                    <Settings className="h-4 w-4 text-blue-600 mr-2" />
+                                    <p className="text-sm font-medium text-blue-800">Processing Result</p>
+                                  </div>
+                                  <div className="bg-white p-3 rounded-lg border border-blue-100 text-xs font-mono overflow-x-auto">
+                                    <pre className="whitespace-pre-wrap text-slate-700" data-testid="text-raw-result">
+                                      {typeof generation.resultUrls === 'string' 
+                                        ? generation.resultUrls 
+                                        : JSON.stringify(generation.resultUrls, null, 2)
+                                      }
+                                    </pre>
+                                  </div>
+                                </div>
+                              )}
+                              
                               {/* Timestamp */}
-                              <p className="text-xs text-slate-400 mt-3" data-testid="text-created-at">
-                                {new Date(generation.createdAt).toLocaleString()}
-                              </p>
+                              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                                <p className="text-xs text-slate-400" data-testid="text-created-at">
+                                  {new Date(generation.createdAt).toLocaleString()}
+                                </p>
+                                {generation.updatedAt && generation.updatedAt !== generation.createdAt && (
+                                  <p className="text-xs text-slate-400">
+                                    Updated: {new Date(generation.updatedAt).toLocaleString()}
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </CardContent>
