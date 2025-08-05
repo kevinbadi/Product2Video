@@ -346,7 +346,7 @@ export default function Home() {
                   <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
                   <h2 className="text-xl font-medium text-gray-900">Video Results</h2>
                 </div>
-                <p className="text-gray-600 mt-1">Generated videos will appear here</p>
+                <p className="text-gray-600 mt-1">Completed videos will appear here</p>
               </div>
 
               {/* Results Content */}
@@ -369,26 +369,13 @@ export default function Home() {
                         {/* Status Header */}
                         <div className="flex items-center justify-between mb-4">
                           <div className="flex items-center">
-                            {generation.status === 'processing' && (
-                              <Clock className="h-4 w-4 text-yellow-500 mr-2" />
-                            )}
-                            {generation.status === 'completed' && (
-                              <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                            )}
-                            {generation.status === 'failed' && (
-                              <AlertCircle className="h-4 w-4 text-red-500 mr-2" />
-                            )}
+                            <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
                             <span className="text-sm font-medium text-gray-900">
                               "{generation.originalText}"
                             </span>
                           </div>
-                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                            generation.status === 'processing' ? 'bg-yellow-100 text-yellow-700' :
-                            generation.status === 'completed' ? 'bg-green-100 text-green-700' :
-                            'bg-red-100 text-red-700'
-                          }`}>
-                            {generation.status === 'processing' ? 'Processing' : 
-                             generation.status === 'completed' ? 'Completed' : 'Failed'}
+                          <span className="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700">
+                            'Completed'
                           </span>
                         </div>
 
