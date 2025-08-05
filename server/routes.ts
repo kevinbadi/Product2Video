@@ -118,21 +118,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         imageType: imageType || null
       };
 
-      // Send to n8n webhook
-      const webhookUrl = process.env.N8N_WEBHOOK_URL || "http://localhost:5678/webhook/generate-video";
-      const webhookResponse = await fetch(webhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(webhookData),
-      });
+      // Send to n8n webhook (only if URL is configured)
+      const webhookUrl = process.env.N8N_WEBHOOK_URL;
+      
+      if (webhookUrl) {
+        console.log(`Sending to n8n webhook: ${webhookUrl}`);
+        try {
+          const webhookResponse = await fetch(webhookUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(webhookData),
+          });
 
-      if (!webhookResponse.ok) {
-        console.error("Webhook failed:", await webhookResponse.text());
-        // Update status to failed
-        await storage.updateVideoGeneration(videoGeneration.id, { status: "failed" });
-        return res.status(500).json({ error: "Failed to submit to processing service" });
+          if (!webhookResponse.ok) {
+            console.error("Webhook failed:", await webhookResponse.text());
+            // Update status to failed
+            await storage.updateVideoGeneration(videoGeneration.id, { status: "failed" });
+            return res.status(500).json({ error: "Failed to submit to processing service" });
+          }
+          
+          console.log("Successfully sent to n8n webhook");
+        } catch (webhookError) {
+          console.error("Webhook connection error:", webhookError);
+          // Update status to failed
+          await storage.updateVideoGeneration(videoGeneration.id, { status: "failed" });
+          return res.status(500).json({ 
+            error: "Could not connect to processing service. Please check if n8n webhook is running and configured correctly." 
+          });
+        }
+      } else {
+        console.log("N8N_WEBHOOK_URL not configured, skipping webhook call");
+        // For development/testing, we'll keep the record as processing
+        // In production, you would want to fail this or provide alternative handling
       }
 
       res.json({ 
