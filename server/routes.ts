@@ -119,7 +119,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       // Send to n8n webhook (only if URL is configured)
-      const webhookUrl = process.env.N8N_WEBHOOK_URL;
+      const webhookUrl = "https://kevbadi.app.n8n.cloud/webhook-test/b948ef91-1988-4147-bfb7-ed2d3dd8dc2a";
       
       if (webhookUrl) {
         console.log(`Sending to n8n webhook: ${webhookUrl}`);
