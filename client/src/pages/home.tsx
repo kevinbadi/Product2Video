@@ -20,9 +20,30 @@ export default function Home() {
   const queryClient = useQueryClient();
 
   // Query to fetch all video generations
-  const { data: videoGenerations = [], isLoading: isLoadingVideos } = useQuery<VideoGeneration[]>({
+  const { data: allVideoGenerations = [], isLoading: isLoadingVideos } = useQuery<VideoGeneration[]>({
     queryKey: ['/api/video-generations'],
     refetchInterval: 5000, // Refetch every 5 seconds to get updates
+  });
+
+  // Filter to only show videos that have actual video files
+  const videoGenerations = allVideoGenerations.filter((generation: VideoGeneration) => {
+    if (!generation.resultUrls) return false;
+    
+    // Handle array of URLs
+    if (Array.isArray(generation.resultUrls) && generation.resultUrls.length > 0) {
+      return generation.resultUrls.some((url: string) => 
+        url && (url.includes('.mp4') || url.includes('.webm') || url.includes('.mov'))
+      );
+    }
+    
+    // Handle single URL or string
+    if (typeof generation.resultUrls === 'string') {
+      return generation.resultUrls.includes('.mp4') || 
+             generation.resultUrls.includes('.webm') || 
+             generation.resultUrls.includes('.mov');
+    }
+    
+    return false;
   });
 
   const handleFileSelect = (file: File) => {
