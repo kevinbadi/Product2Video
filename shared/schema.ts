@@ -19,9 +19,11 @@ export const videoGenerations = pgTable("video_generations", {
   originalImageFilename: varchar("original_image_filename", { length: 255 }),
   originalImageSize: integer("original_image_size"),
   originalImageType: varchar("original_image_type", { length: 100 }),
+  // Generated image data (transformed first frame)
+  imageGenerationUrl: text("image_generation_url"),
   // Response data from n8n workflow
   originUrls: json("origin_urls").$type<string[] | null>(),
-  resultUrls: json("result_urls").$type<string[]>().notNull(),
+  resultUrls: json("result_urls").$type<string[]>().notNull().default([]),
   // Metadata
   status: varchar("status", { length: 50 }).notNull().default("processing"), // processing, completed, failed
   createdAt: timestamp("created_at").defaultNow().notNull(),

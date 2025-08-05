@@ -194,16 +194,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/video-generations/:taskId/results", async (req, res) => {
     try {
       const { taskId } = req.params;
-      const { originUrls, resultUrls, status } = req.body;
+      const { originUrls, resultUrls, imageGenerationUrl, status } = req.body;
 
       const videoGeneration = await storage.getVideoGenerationByTaskId(taskId);
       if (!videoGeneration) {
         return res.status(404).json({ error: "Video generation not found" });
       }
 
-      const updated = await storage.updateVideoGeneration(videoGeneration.id, {
+      const updated = await storage.updateVideoGenerationByTaskId(taskId, {
         originUrls,
         resultUrls,
+        imageGenerationUrl,
         status: status || "completed"
       });
 

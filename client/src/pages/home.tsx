@@ -31,8 +31,8 @@ export default function Home() {
     
     // Handle array of URLs
     if (Array.isArray(generation.resultUrls) && generation.resultUrls.length > 0) {
-      return generation.resultUrls.some((url: string) => 
-        url && (url.includes('.mp4') || url.includes('.webm') || url.includes('.mov'))
+      return generation.resultUrls.some((url: any) => 
+        url && typeof url === 'string' && (url.includes('.mp4') || url.includes('.webm') || url.includes('.mov'))
       );
     }
     
@@ -379,16 +379,36 @@ export default function Home() {
                           </span>
                         </div>
 
-                        {/* Original Image */}
-                        {generation.originalImageUrl && (
-                          <div className="mb-4">
-                            <p className="text-xs text-gray-600 mb-2">Original Image:</p>
-                            <img 
-                              src={generation.originalImageUrl} 
-                              alt="Original" 
-                              className="w-20 h-20 object-cover rounded border border-gray-200"
-                              data-testid="img-original-image"
-                            />
+                        {/* Images Section */}
+                        {(generation.originalImageUrl || generation.imageGenerationUrl) && (
+                          <div className="mb-4 flex gap-6">
+                            {/* Original Image */}
+                            {generation.originalImageUrl && (
+                              <div>
+                                <p className="text-xs text-gray-600 mb-2">Original Image:</p>
+                                <img 
+                                  src={generation.originalImageUrl} 
+                                  alt="Original" 
+                                  className="w-20 h-20 object-cover rounded border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+                                  data-testid="img-original-image"
+                                  onClick={() => generation.originalImageUrl && window.open(generation.originalImageUrl, '_blank')}
+                                />
+                              </div>
+                            )}
+                            
+                            {/* Generated Image */}
+                            {generation.imageGenerationUrl && (
+                              <div>
+                                <p className="text-xs text-gray-600 mb-2">Image Generation:</p>
+                                <img 
+                                  src={generation.imageGenerationUrl} 
+                                  alt="Generated Image" 
+                                  className="w-20 h-20 object-cover rounded border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+                                  data-testid="img-generated-image"
+                                  onClick={() => generation.imageGenerationUrl && window.open(generation.imageGenerationUrl, '_blank')}
+                                />
+                              </div>
+                            )}
                           </div>
                         )}
 

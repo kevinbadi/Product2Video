@@ -42,10 +42,12 @@ Preferred communication style: Simple, everyday language.
 
 ## Video Generation Workflow
 - **Frontend Submission**: Form captures text input and optional image upload via object storage
-- **Database Tracking**: Each submission creates a video_generations record with unique task ID
+- **Database Tracking**: Each submission creates a video_generations record with unique task ID and imageGenerationUrl field
 - **n8n Integration**: Form data (including image URLs) sent to n8n webhook for processing
+- **Image Processing**: n8n workflow transforms uploaded images into optimized first frames for video generation
 - **Real-time Updates**: Frontend polls every 5 seconds for updated results from n8n workflow
-- **Result Display**: Videos are displayed with processing status, original inputs, and generated content
+- **Result Display**: Only completed videos with actual video files are shown, with clickable original and generated images
+- **Image Viewing**: Both original and AI-generated images are clickable for full-size viewing in new tabs
 
 ## Development Environment
 - **Replit Integration**: Configured for Replit development with cartographer and error overlay plugins

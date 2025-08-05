@@ -15,6 +15,7 @@ export interface IStorage {
   getVideoGeneration(id: string): Promise<VideoGeneration | undefined>;
   getVideoGenerationByTaskId(taskId: string): Promise<VideoGeneration | undefined>;
   updateVideoGeneration(id: string, updates: Partial<VideoGeneration>): Promise<VideoGeneration | undefined>;
+  updateVideoGenerationByTaskId(taskId: string, updates: Partial<VideoGeneration>): Promise<VideoGeneration | undefined>;
   getAllVideoGenerations(): Promise<VideoGeneration[]>;
 }
 
@@ -66,6 +67,15 @@ export class DatabaseStorage implements IStorage {
       .update(videoGenerations)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(videoGenerations.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async updateVideoGenerationByTaskId(taskId: string, updates: Partial<VideoGeneration>): Promise<VideoGeneration | undefined> {
+    const [updated] = await db
+      .update(videoGenerations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(videoGenerations.taskId, taskId))
       .returning();
     return updated || undefined;
   }
