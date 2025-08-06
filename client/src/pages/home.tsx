@@ -244,12 +244,35 @@ export default function Home() {
                     <Label htmlFor="text" className="text-sm font-medium text-gray-700">
                       Text Prompt
                     </Label>
+                    
+                    {/* Prompting Tips */}
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-3">
+                      <h4 className="text-sm font-medium text-blue-900 mb-2">💡 Prompting Tips</h4>
+                      <p className="text-sm text-blue-800 mb-2">
+                        For best results, include these 3 elements in your prompt:
+                      </p>
+                      <div className="space-y-1 text-sm text-blue-700">
+                        <div className="flex items-start gap-2">
+                          <span className="font-medium min-w-fit">1. Product:</span>
+                          <span>What are you advertising? (e.g., "Celsius energy drink")</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="font-medium min-w-fit">2. Message:</span>
+                          <span>What should the video communicate? (e.g., "energizing fruit explosion")</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="font-medium min-w-fit">3. Style:</span>
+                          <span>Video format and tone (e.g., "Gen Z voice, high energy, vertical 9:16")</span>
+                        </div>
+                      </div>
+                    </div>
+                    
                     <Textarea
                       id="text"
                       value={text}
                       onChange={(e) => setText(e.target.value)}
-                      placeholder="Enter your text description..."
-                      className="min-h-[100px] resize-none border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                      placeholder="Example: Create a Celsius energy drink advertisement with a fruit explosion theme, featuring a Gen Z voice with high energy saying 'Celsius - breathe energy into your life!' in vertical 9:16 format"
+                      className="min-h-[120px] resize-none border-gray-200 focus:border-blue-500 focus:ring-blue-500"
                       required
                       data-testid="input-text"
                     />
