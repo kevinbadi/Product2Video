@@ -225,7 +225,7 @@ export default function Home() {
           <div className="space-y-8">
             <div>
               <h1 className="text-3xl font-semibold text-gray-900 mb-2">
-                AI Video Generator
+                Kevs Product to Video Machine
               </h1>
               <p className="text-gray-600 text-lg">
                 Transform your text and images into stunning videos
