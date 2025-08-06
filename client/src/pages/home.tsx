@@ -249,7 +249,7 @@ export default function Home() {
                     <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-3">
                       <h4 className="text-sm font-medium text-blue-900 mb-2">💡 Prompting Tips</h4>
                       <p className="text-sm text-blue-800 mb-2">
-                        For best results, include these 3 elements in your prompt:
+                        For best results, include these 4 elements in your prompt:
                       </p>
                       <div className="space-y-1 text-sm text-blue-700">
                         <div className="flex items-start gap-2">
@@ -262,7 +262,11 @@ export default function Home() {
                         </div>
                         <div className="flex items-start gap-2">
                           <span className="font-medium min-w-fit">3. Style:</span>
-                          <span>Video format and tone (e.g., "Gen Z voice, high energy, vertical 9:16")</span>
+                          <span>Video format and tone (e.g., "Gen Z voice, high energy")</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="font-medium min-w-fit">4. Dimensions:</span>
+                          <span>Vertical (9:16) for mobile or horizontal (16:9) for desktop</span>
                         </div>
                       </div>
                     </div>
@@ -271,7 +275,7 @@ export default function Home() {
                       id="text"
                       value={text}
                       onChange={(e) => setText(e.target.value)}
-                      placeholder="Example: Create a Celsius energy drink advertisement with a fruit explosion theme, featuring a Gen Z voice with high energy saying 'Celsius - breathe energy into your life!' in vertical 9:16 format"
+                      placeholder="Example: Create a Celsius energy drink advertisement with a fruit explosion theme, featuring a Gen Z voice with high energy saying 'Celsius - breathe energy into your life!' in vertical dimensions (9:16)"
                       className="min-h-[120px] resize-none border-gray-200 focus:border-blue-500 focus:ring-blue-500"
                       required
                       data-testid="input-text"
